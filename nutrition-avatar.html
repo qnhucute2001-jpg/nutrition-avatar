@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Nutrition Avatar Simulator — 1 ngày (80 món, Avatar tối giản + cân bằng)</title>
+<style>
+  :root{
+    --bg:#f5f6fa;--text:#2d3436;--muted:#636e72;--card:#ffffff;
+    --primary:#0984e3;--primary-2:#74b9ff;
+    --ok:#55efc4;--oil:#fdcb6e;--bad:#8bc6d9;
+    --chip:#eef2f7;
+    --skin-healthy:#f6ddc7;   /* be hồng */
+    --skin-oily:#ffe2a6;      /* ngả vàng (dầu) */
+    --skin-unhealthy:#efeef7; /* tái/nhợt (mệt/đường) */
+    --cheek:#f3a7ad; --line:#333; --mouth:#d44b57;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  header{padding:20px 16px;text-align:center}
+  h1{margin:0;font-size:28px}
+  .container{max-width:1100px;margin:0 auto;padding:0 16px 40px}
+  .grid{display:grid;grid-template-columns:1fr 2fr;gap:18px}
+  @media (max-width: 880px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.06);padding:16px}
+  .section-title{font-weight:700;margin:6px 0 12px}
+
+  /* Avatar block */
+  .avatar-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .avatar-bg{
+    width:240px;height:240px;border-radius:50%;
+    display:grid;place-items:center;transition:background .25s;
+    box-shadow:inset 0 0 0 8px rgba(255,255,255,.65), 0 10px 24px rgba(0,0,0,.08);
+  }
+  .bg-healthy{background:var(--ok)}
+  .bg-oily{background:var(--oil)}
+  .bg-unhealthy{background:var(--bad)}
+  .avatar-svg{width:88%;height:88%} /* lấp nền, chừa viền đẹp */
+  .state-label{font-weight:800}
+  .statline{display:flex;gap:10px;justify-content:center;color:var(--muted);font-size:13px}
+  .advice{margin-top:10px;font-weight:700}
+  .note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.45}
+
+  /* Inputs */
+  .inputs{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media (max-width: 640px){.inputs{grid-template-columns:1fr}}
+  select,button{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #dde3ea;font-size:14px}
+  button{background:var(--primary);color:#fff;border:none;font-weight:700;cursor:pointer}
+  button:hover{background:var(--primary-2)}
+  .menu-list{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:6px 10px;border-radius:999px;background:var(--chip);font-size:12px;border:1px solid #e6ebf2}
+  .chip small{opacity:.7;margin-left:6px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width: 640px){.row{grid-template-columns:1fr}}
+  .toolbar{display:flex;gap:10px;margin-top:8px}
+  .danger{background:#ef5350}
+  .danger:hover{background:#f77}
+  .muted{color:var(--muted);font-size:13px}
+  .badge{padding:2px 8px;border-radius:10px;font-size:11px;margin-left:6px}
+  .b-healthy{background:#d9fbef}
+  .b-oily{background:#fff2cf}
+  .b-unhealthy{background:#ffd9d7}
+
+  /* Face parts */
+  .pimples circle{opacity:0;transition:opacity .2s}
+  .cheek{fill:var(--cheek);opacity:.0;transition:opacity .2s}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍎 Nutrition Avatar Simulator — Thực đơn 1 ngày</h1>
+  <div class="muted">Chọn món từ 4 nhóm (80 món). Avatar đổi theo <b>mức cân bằng</b> của thực đơn hôm nay.</div>
+</header>
+
+<div class="container">
+  <div class="grid">
+    <!-- AVATAR + KẾT QUẢ -->
+    <section class="card">
+      <div class="avatar-wrap">
+        <div id="avatarBg" class="avatar-bg bg-healthy">
+          <!-- Avatar tối giản -->
+          <svg id="avatarSvg" class="avatar-svg" viewBox="0 0 220 220" aria-label="Avatar tối giản">
+            <!-- Mặt (viền đậm) -->
+            <circle id="skin" cx="110" cy="110" r="90" fill="var(--skin-healthy)" stroke="#333" stroke-width="3"/>
+
+            <!-- Má (đẩy sang hai bên để không giống mũi) -->
+            <circle id="cheekL" class="cheek" cx="70" cy="128" r="13"/>
+            <circle id="cheekR" class="cheek" cx="150" cy="128" r="13"/>
+
+            <!-- Mắt -->
+            <circle cx="85" cy="100" r="7" fill="#333"/>
+            <circle cx="135" cy="100" r="7" fill="#333"/>
+
+            <!-- Miệng -->
+            <path id="mouth" d="M75,148 Q110,164 145,148" stroke="var(--mouth)" stroke-width="7" fill="none" stroke-linecap="round"/>
+
+            <!-- Mụn -->
+            <g id="pimples" class="pimples" fill="#d9534f">
+              <circle cx="95" cy="130" r="2.6"/>
+              <circle cx="122" cy="134" r="2.6"/>
+              <circle cx="108" cy="120" r="2.6"/>
+              <circle cx="132" cy="118" r="2.6"/>
+              <circle cx="90" cy="114" r="2.6"/>
+            </g>
+          </svg>
+        </div>
+        <div id="stateLabel" class="state-label">Khỏe mạnh</div>
+      </div>
+
+      <div class="statline" id="statline">Tốt: 0 · Dầu mỡ: 0 · Ngọt/Không lành mạnh: 0 · Món chính: 0 · Rau quả: 0 · Nước: 0 · Vặt: 0</div>
+      <div class="advice" id="advice">Chưa có dữ liệu. Hãy thêm món cho hôm nay.</div>
+      <div class="note">
+        Lời khuyên dựa trên ngưỡng tham khảo tổng quát của WHO (Tổ chức Y tế Thế giới) và Tháp dinh dưỡng Bộ Y tế – dành cho trẻ 12–14 tuổi, chỉ phục vụ minh hoạ cho quá trình dạy học, không thay thế tư vấn y tế.
+      </div>
+    </section>
+
+    <!-- NHẬP THỰC ĐƠN 1 NGÀY -->
+    <section class="card">
+      <div class="section-title">Chọn món cho <u>HÔM NAY</u></div>
+
+      <div class="inputs">
+        <!-- Món chính -->
+        <div>
+          <div style="margin:4px 0 6px">Món chính <span class="badge b-healthy">đa số cân bằng</span></div>
+          <div class="row">
+            <select id="mainSelect"></select>
+            <button onclick="addFromSelect('mainSelect')">Thêm món</button>
+          </div>
+        </div>
+
+        <!-- Rau & trái cây -->
+        <div>
+          <div style="margin:4px 0 6px">Rau & trái cây <span class="badge b-healthy">lành mạnh</span></div>
+          <div class="row">
+            <select id="vegSelect"></select>
+            <button onclick="addFromSelect('vegSelect')">Thêm món</button>
+          </div>
+        </div>
+
+        <!-- Nước uống -->
+        <div>
+          <div style="margin:4px 0 6px">Nước uống <span class="badge b-unhealthy">có món nhiều đường</span></div>
+          <div class="row">
+            <select id="drinkSelect"></select>
+            <button onclick="addFromSelect('drinkSelect')">Thêm món</button>
+          </div>
+        </div>
+
+        <!-- Đồ ăn vặt -->
+        <div>
+          <div style="margin:4px 0 6px">Đồ ăn vặt <span class="badge b-oily">hay dầu/đường</span></div>
+          <div class="row">
+            <select id="snackSelect"></select>
+            <button onclick="addFromSelect('snackSelect')">Thêm món</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="danger" onclick="clearMenu()">Xóa thực đơn hôm nay</button>
+      </div>
+
+      <hr style="margin:14px 0;border:none;border-top:1px solid #eef2f7">
+      <div class="section-title">Thực đơn hôm nay</div>
+      <div id="menuList" class="menu-list"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // 80 món: 4 nhóm × 20
+  const MAIN_DISHES = [
+    ["Cơm gà luộc","healthy"],["Cơm gà rán","oily"],["Cơm cá hồi áp chảo","healthy"],
+    ["Cơm thịt kho","oily"],["Phở bò","healthy"],["Bún chả","oily"],
+    ["Bún bò Huế","oily"],["Mì xào bò","oily"],["Bánh mì trứng","healthy"],
+    ["Bánh mì pate","oily"],["Cơm sườn nướng","oily"],["Cháo gà","healthy"],
+    ["Bánh cuốn","healthy"],["Bánh mì kẹp thịt","unhealthy"],["Pizza phô mai","unhealthy"],
+    ["Spaghetti bò bằm","healthy"],["Cơm tấm","oily"],["Gà nướng mật ong","oily"],
+    ["Cá kho tộ","healthy"],["Đậu hũ sốt cà","healthy"],
+  ];
+  const VEG_FRUITS = [
+    ["Rau muống luộc","healthy"],["Cải thìa xào tỏi","oily"],["Salad trộn","healthy"],
+    ["Cà rốt hấp","healthy"],["Bông cải xanh hấp","healthy"],["Dưa leo","healthy"],
+    ["Cà chua","healthy"],["Rau sống","healthy"],["Trái cây tổng hợp","healthy"],
+    ["Táo","healthy"],["Chuối","healthy"],["Cam","healthy"],
+    ["Nho","healthy"],["Dứa","healthy"],["Dâu tây","healthy"],
+    ["Bơ","healthy"],["Xoài","healthy"],["Thanh long","healthy"],
+    ["Ổi","healthy"],["Lê","healthy"],
+  ];
+  const DRINKS = [
+    ["Nước lọc","healthy"],["Sữa tươi không đường","healthy"],["Sữa tươi có đường","unhealthy"],
+    ["Sữa chua uống","unhealthy"],["Nước cam tươi","healthy"],["Nước ép táo","healthy"],
+    ["Nước ngọt có gas","unhealthy"],["Trà sữa","unhealthy"],["Trà chanh","healthy"],
+    ["Cà phê sữa","unhealthy"],["Cà phê đen","healthy"],["Nước dừa","healthy"],
+    ["Sinh tố bơ","healthy"],["Sinh tố dâu","healthy"],["Nước tăng lực","unhealthy"],
+    ["Sô-cô-la nóng","unhealthy"],["Sữa đậu nành","healthy"],["Nước chanh leo","healthy"],
+    ["Sữa hạt","healthy"],["Soda chanh","unhealthy"],
+  ];
+  const SNACKS = [
+    ["Khoai tây chiên","oily"],["Gà rán","oily"],["Bim bim","unhealthy"],
+    ["Bánh quy","unhealthy"],["Bánh ngọt","unhealthy"],["Kẹo","unhealthy"],
+    ["Sô-cô-la","unhealthy"],["Hạt điều rang","healthy"],["Hạnh nhân","healthy"],
+    ["Sữa chua","healthy"],["Kem","unhealthy"],["Bắp rang bơ","oily"],
+    ["Xúc xích","unhealthy"],["Nem rán","oily"],["Chả giò","oily"],
+    ["Bánh tráng trộn","oily"],["Bánh bao","healthy"],["Bánh mì bơ tỏi","oily"],
+    ["Xoài lắc","unhealthy"],["Trái cây sấy","unhealthy"],
+  ];
+
+  const menuToday = []; // {name, healthType, group}
+
+  // Init dropdowns
+  function fillSelect(id, items){
+    const sel = document.getElementById(id);
+    sel.innerHTML = items.map(([name])=>`<option value="${name}">${name}</option>`).join('');
+  }
+  fillSelect('mainSelect', MAIN_DISHES);
+  fillSelect('vegSelect', VEG_FRUITS);
+  fillSelect('drinkSelect', DRINKS);
+  fillSelect('snackSelect', SNACKS);
+
+  function lookup(name){
+    const findIn = (arr)=>arr.find(([n])=>n===name);
+    let x = findIn(MAIN_DISHES); if(x) return {name:x[0], type:x[1], group:'Món chính'};
+    x = findIn(VEG_FRUITS); if(x) return {name:x[0], type:x[1], group:'Rau & trái cây'};
+    x = findIn(DRINKS); if(x) return {name:x[0], type:x[1], group:'Nước uống'};
+    x = findIn(SNACKS); if(x) return {name:x[0], type:x[1], group:'Đồ ăn vặt'};
+    return null;
+  }
+
+  function addFromSelect(selectId){
+    const sel = document.getElementById(selectId);
+    const name = sel.value;
+    const info = lookup(name);
+    if(!info) return;
+    menuToday.push({name: info.name, healthType: info.type, group: info.group});
+    renderMenu();
+    updateState();
+  }
+
+  function removeItem(index){
+    menuToday.splice(index,1);
+    renderMenu();
+    updateState();
+  }
+
+  function clearMenu(){
+    menuToday.length = 0;
+    renderMenu();
+    updateState();
+  }
+
+  function renderMenu(){
+    const wrap = document.getElementById('menuList');
+    if(menuToday.length===0){
+      wrap.innerHTML = `<span class="muted">Chưa có món nào.</span>`;
+      return;
+    }
+    wrap.innerHTML = menuToday.map((m,idx)=>{
+      const badgeClass = m.healthType==='healthy' ? 'b-healthy' : (m.healthType==='oily'?'b-oily':'b-unhealthy');
+      return `<span class="chip" title="${m.group}">
+                ${m.name}
+                <small class="${badgeClass} badge">${m.group}</small>
+                <button style="margin-left:6px;border:none;background:transparent;cursor:pointer" aria-label="Xóa" title="Xóa" onclick="removeItem(${idx})">✕</button>
+              </span>`;
+    }).join('');
+  }
+
+  function updateState(){
+    // elements
+    const avatarBg = document.getElementById('avatarBg');
+    const skin = document.getElementById('skin');
+    const cheekL = document.getElementById('cheekL');
+    const cheekR = document.getElementById('cheekR');
+    const pimples = document.getElementById('pimples');
+    const mouth = document.getElementById('mouth');
+    const stateLabel = document.getElementById('stateLabel');
+    const advice = document.getElementById('advice');
+    const statline = document.getElementById('statline');
+
+    // counts by health type
+    const healthy = menuToday.filter(m=>m.healthType==='healthy').length;
+    const oily = menuToday.filter(m=>m.healthType==='oily').length;
+    const unhealthy = menuToday.filter(m=>m.healthType==='unhealthy').length;
+
+    // counts by group
+    const countMain  = menuToday.filter(m=>m.group==='Món chính').length;
+    const countVeg   = menuToday.filter(m=>m.group==='Rau & trái cây').length;
+    const countDrink = menuToday.filter(m=>m.group==='Nước uống').length;
+    const countSnack = menuToday.filter(m=>m.group==='Đồ ăn vặt').length;
+
+    statline.textContent = `Tốt: ${healthy} · Dầu mỡ: ${oily} · Ngọt/Không lành mạnh: ${unhealthy} · Món chính: ${countMain} · Rau quả: ${countVeg} · Nước: ${countDrink} · Vặt: ${countSnack}`;
+
+    // ---------- QUY TẮC CÂN BẰNG GIÁO DỤC ----------
+    // 1) Giới hạn "ngưỡng cảnh báo"
+    const tooOily = oily >= 3;          // nhiều chiên/rán
+    const tooSugar = unhealthy >= 2;    // nhiều đồ ngọt/đường
+
+    // 2) Mục tiêu phối hợp cơ bản trong ngày (mang tính minh hoạ):
+    //    - ≥1 món chính (năng lượng)
+    //    - ≥2 phần rau & trái cây (xơ, vitamin)
+    //    - ≥1 đồ uống (khuyến khích nước lọc/ít đường)
+    //    - Đồ ăn vặt ≤1
+    const meetMain  = countMain >= 1;
+    const meetVeg   = countVeg >= 2;
+    const meetDrink = countDrink >= 1;
+    const meetSnack = countSnack <= 1;
+
+    // 3) Thiếu năng lượng/thiếu cân bằng:
+    //    - Nghiêng hẳn về rau (≥3) nhưng thiếu món chính hoặc thiếu nước → mệt/nhợt.
+    //    - Có đủ rau nhưng không có món chính → dễ đói, kém tập trung.
+    const vegHeavyButLowEnergy = (countVeg >= 3) && (!meetMain || !meetDrink);
+
+    // 4) Xác định trạng thái ưu tiên theo mức độ vấn đề
+    let state='healthy', text='Khỏe mạnh', msg='Thực đơn khá cân bằng. Tiếp tục duy trì nhé!';
+
+    if (menuToday.length===0){
+      state='healthy'; text='Khỏe mạnh'; msg='Chưa có dữ liệu. Hãy thêm món cho hôm nay.';
+    } else if (tooOily){
+      state='oily'; text='Vàng da'; msg='Đồ chiên/rán/dầu mỡ hơi nhiều. Giảm xào/chiên, tăng rau quả và nước lọc.';
+    } else if (tooSugar){
+      state='unhealthy'; text='Xanh xao'; msg='Đồ ngọt đồ uống có đường nhiều. Hạn chế đường, ưu tiên nước lọc/trái cây tươi.';
+    } else if (vegHeavyButLowEnergy){
+      state='unhealthy'; text='Thiếu năng lượng'; msg='Nghiêng về rau nhưng thiếu món chính hoặc nước. Thêm 1 món chính và uống đủ nước để đủ năng lượng.';
+    } else if (meetMain && meetVeg && meetDrink && meetSnack){
+      state='healthy'; text='Khỏe mạnh'; msg='Các nhóm được phối hợp hợp lý (món chính, rau quả, nước, hạn chế đồ vặt).';
+    } else {
+      // chưa đạt mục tiêu nhưng không quá tệ: gợi ý cân bằng
+      state='oily'; text='Cần cân bằng'; msg='Hãy đảm bảo ≥1 món chính, ≥2 phần rau & trái cây, ≥1 đồ uống; đồ ăn vặt ≤1.';
+    }
+
+    // apply background color
+    avatarBg.className = `avatar-bg ${state==='healthy'?'bg-healthy':state==='oily'?'bg-oily':'bg-unhealthy'}`;
+
+    // face visuals
+    if(state==='healthy'){
+      skin.setAttribute('fill','var(--skin-healthy)');
+      cheekL.style.opacity = cheekR.style.opacity = .6;
+      mouth.setAttribute('d','M75,148 Q110,164 145,148'); // cười
+      Array.from(pimples.querySelectorAll('circle')).forEach(c=>c.style.opacity=0);
+    }else if(state==='oily'){
+      skin.setAttribute('fill','var(--skin-oily)');
+      cheekL.style.opacity = cheekR.style.opacity = .25;
+      mouth.setAttribute('d','M80,150 Q110,150 140,150'); // trung tính
+      Array.from(pimples.querySelectorAll('circle')).forEach((c,i)=>c.style.opacity = (i%2===0)?0.85:0.5);
+    }else{ // unhealthy & thiếu năng lượng/đường
+      skin.setAttribute('fill','var(--skin-unhealthy)');
+      cheekL.style.opacity = cheekR.style.opacity = .15;
+      mouth.setAttribute('d','M75,156 Q110,140 145,156'); // buồn
+      Array.from(pimples.querySelectorAll('circle')).forEach(c=>c.style.opacity=1);
+    }
+
+    stateLabel.textContent = text;
+    advice.textContent = msg;
+  }
+
+  // Khởi tạo
+  renderMenu();
+  updateState();
+</script>
+</body>
+</html>
